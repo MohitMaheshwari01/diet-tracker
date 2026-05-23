@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mohit's Diet Tracker</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f3; min-height: 100vh; padding-bottom: 2rem; }
+  .wrap { padding: 1rem; max-width: 420px; margin: 0 auto; }
+  .header { margin-bottom: 1rem; padding-top: 0.5rem; }
+  .header h1 { font-size: 20px; font-weight: 600; color: #1a1a1a; }
+  .date-badge { display: inline-block; font-size: 12px; color: #666; background: #ececea; border-radius: 8px; padding: 3px 10px; margin-top: 6px; }
+  .overall-card { background: #fff; border: 0.5px solid #e0e0de; border-radius: 14px; padding: 1rem; margin-bottom: 8px; }
+  .overall-row { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+  .overall-label { font-size: 13px; color: #666; }
+  .overall-pct { font-size: 26px; font-weight: 600; color: #1a1a1a; }
+  .overall-pct small { font-size: 13px; font-weight: 400; color: #999; margin-left: 2px; }
+  .big-bar-bg { height: 8px; background: #ececea; border-radius: 99px; overflow: hidden; }
+  .big-bar-fill { height: 100%; border-radius: 99px; transition: width 0.5s ease; }
+  .section-label { font-size: 11px; font-weight: 600; color: #999; text-transform: uppercase; letter-spacing: 0.06em; margin: 1.25rem 0 0.6rem; }
+  .progress-card { background: #fff; border: 0.5px solid #e0e0de; border-radius: 14px; padding: 0.9rem 1rem; margin-bottom: 8px; transition: border-color 0.15s; }
+  .progress-card.selected { border-color: #1D9E75; border-width: 1.5px; }
+  .progress-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .progress-name { font-size: 14px; color: #1a1a1a; font-weight: 500; flex: 1; cursor: pointer; }
+  .progress-nums { font-size: 13px; color: #888; cursor: pointer; }
+  .progress-nums span { color: #1a1a1a; font-weight: 500; }
+  .info-btn { width: 20px; height: 20px; border-radius: 50%; border: 0.5px solid #ccc; background: #f5f5f3; color: #888; font-size: 11px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .info-btn:hover { background: #fff; color: #555; }
+  .info-box { display: none; background: #f5f5f3; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; font-size: 12px; color: #666; line-height: 1.7; border: 0.5px solid #e0e0de; }
+  .info-box.open { display: block; }
+  .bar-bg { height: 5px; background: #ececea; border-radius: 99px; overflow: hidden; cursor: pointer; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.4s ease; background: #1D9E75; }
+  .bar-fill.over { background: #E24B4A; }
+  .bar-fill.steps { background: #378ADD; }
+  .remaining { font-size: 12px; color: #aaa; margin-top: 4px; cursor: pointer; }
+  .entry-panel { background: #fff; border: 1.5px solid #1D9E75; border-radius: 14px; padding: 1rem; margin-bottom: 8px; display: none; }
+  .entry-panel.open { display: block; }
+  .entry-title { font-size: 14px; font-weight: 600; color: #1a1a1a; margin-bottom: 10px; }
+  .entry-row { display: flex; gap: 8px; align-items: center; }
+  .entry-input { flex: 1; padding: 10px 12px; font-size: 16px; font-family: inherit; border-radius: 8px; border: 0.5px solid #ccc; background: #fff; color: #1a1a1a; outline: none; }
+  .entry-input:focus { border-color: #1D9E75; }
+  .entry-unit { font-size: 13px; color: #888; min-width: 32px; }
+  .btn-add { padding: 10px 14px; border-radius: 8px; border: 0.5px solid #ccc; background: #fff; color: #1a1a1a; font-size: 13px; font-family: inherit; cursor: pointer; white-space: nowrap; }
+  .btn-add:hover { background: #f5f5f3; }
+  .btn-set { padding: 10px 14px; border-radius: 8px; border: 0.5px solid #1D9E75; background: #E1F5EE; color: #0F6E56; font-size: 13px; font-family: inherit; cursor: pointer; white-space: nowrap; }
+  .btn-set:hover { background: #9FE1CB; }
+  .entry-hint { font-size: 12px; color: #aaa; margin-top: 8px; }
+  .btn-clear { font-size: 12px; color: #A32D2D; background: none; border: none; cursor: pointer; font-family: inherit; padding: 0; margin-top: 6px; display: block; }
+  .save-sheet-btn { width: 100%; padding: 13px; border-radius: 10px; border: 0.5px solid #1D9E75; background: #E1F5EE; color: #0F6E56; font-size: 15px; font-weight: 600; font-family: inherit; cursor: pointer; margin-top: 1.25rem; }
+  .save-sheet-btn:hover { background: #9FE1CB; }
+  .save-sheet-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .history-card { background: #fff; border: 0.5px solid #e0e0de; border-radius: 14px; padding: 0.9rem 1rem; margin-bottom: 8px; }
+  .history-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .history-date { font-size: 13px; font-weight: 500; color: #1a1a1a; }
+  .history-pct { font-size: 13px; color: #888; }
+  .history-pct span { font-weight: 500; color: #1a1a1a; }
+  .history-steps { font-size: 12px; color: #aaa; margin-top: 4px; }
+  .empty-history { font-size: 13px; color: #aaa; padding: 1rem 0; text-align: center; }
+  .bottom-row { display: flex; justify-content: space-between; margin-top: 1rem; gap: 10px; align-items: center; }
+  .reset-btn { font-size: 12px; color: #888; background: none; border: 0.5px solid #ccc; border-radius: 8px; padding: 5px 12px; cursor: pointer; font-family: inherit; }
+  .sync-status { font-size: 12px; color: #aaa; flex: 1; text-align: right; }
+  .sync-status.ok { color: #0F6E56; }
+  .sync-status.err { color: #A32D2D; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <h1>Mohit's diet tracker</h1>
+    <div class="date-badge" id="date-badge"></div>
+  </div>
+
+  <div class="overall-card">
+    <div class="overall-row">
+      <span class="overall-label">Overall food progress</span>
+      <span class="overall-pct" id="overall-pct">0%<small> today</small></span>
+    </div>
+    <div class="big-bar-bg">
+      <div class="big-bar-fill" id="overall-bar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div class="entry-panel" id="entry-panel">
+    <div class="entry-title" id="entry-title"></div>
+    <div class="entry-row">
+      <input class="entry-input" id="entry-input" type="number" min="0" placeholder="0" />
+      <span class="entry-unit" id="entry-unit"></span>
+      <button class="btn-add" onclick="addEntry()">+ Add</button>
+      <button class="btn-set" onclick="setEntry()">Set</button>
+    </div>
+    <div class="entry-hint"><b>+ Add</b> adds to current. <b>Set</b> replaces current value.</div>
+    <button class="btn-clear" onclick="clearEntry()">Clear this item</button>
+  </div>
+
+  <div class="section-label">Tap a category to log</div>
+  <div id="progress-list"></div>
+
+  <button class="save-sheet-btn" id="save-sheet-btn" onclick="saveToSheet()">Save today to Google Sheets</button>
+  <div class="sync-status" id="sync-status" style="text-align:center; margin-top:6px;"></div>
+
+  <div class="section-label">Daily history</div>
+  <div id="history-list"></div>
+
+  <div class="bottom-row">
+    <button class="reset-btn" onclick="confirmReset()">Reset today</button>
+  </div>
+</div>
+
+<script>
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxxjTqVlLFjVcRDqsVIuwomCiril8zlY_U9y1md0hb-cKtoAyLnJzRtfF70ME_72abi/exec";
+
+const TARGETS = [
+  { key:"oil",     label:"Ghee / oil",     total:20,  unit:"g",  info:"Any oil is fine except coconut and palm oil. Total 20g across the day." },
+  { key:"grains",  label:"Grains",          total:180, unit:"g",  info:"All interchangeable: Rice, Whole Wheat Flour, Oats, Quinoa, Upma, Besan, Roti. Total 180g raw." },
+  { key:"paneer",  label:"Paneer / tofu",   total:205, unit:"g",  info:"Paneer and tofu are interchangeable. Total 205g (25g breakfast + 100g lunch + 80g dinner as a guide)." },
+  { key:"lentils", label:"Lentils / dal",   total:60,  unit:"g",  info:"All interchangeable: Moong dal, Masoor dal, Toor dal, Chana dal, Rajma, Urad dal, Kabuli chana. Total 60g raw." },
+  { key:"veggies", label:"Vegetables",      total:300, unit:"g",  info:"Any of these: Cauliflower, Cabbage, Lettuce, Spinach, Broccoli, Pumpkin, Bottle gourd, Brinjal, Okra, Tomato, Capsicum, Green peas, Cucumber, Onion, Beetroot, Mushrooms, Sprouts, Asparagus. Measure raw. Total 300g." },
+  { key:"milk",    label:"Milk",            total:220, unit:"ml", info:"Low fat milk. 100ml at breakfast + 120ml with whey protein. Total 220ml." },
+  { key:"yogurt",  label:"Greek yogurt",    total:250, unit:"g",  info:"Greek yogurt only (not regular dahi). 250g total, typically at lunch." },
+  { key:"almonds", label:"Almonds",         total:10,  unit:"g",  info:"10g almonds as a snack." },
+  { key:"fruit",   label:"Fruit",           total:300, unit:"g",  info:"300g watermelon = 100g banana = 180g apple = 150g mango = 350g muskmelon = 200g pineapple = 170g pears = 250g kiwi = 120g pomegranate = 100g strawberries = 200g guava = 220g oranges. Enter actual weight of what you had." },
+  { key:"whey",    label:"Whey protein",    total:38,  unit:"g",  info:"38g whey protein powder, typically mixed with 120ml milk as a snack." },
+  { key:"soya",    label:"Soya chunks",     total:10,  unit:"g",  info:"10g soya chunks measured dry/raw. Typically at dinner." },
+];
+
+const STEPS_TARGET = 8000;
+
+function getDateIST() {
+  return new Date().toLocaleString("en-CA", { timeZone: "Asia/Kolkata" }).split(",")[0].trim();
+}
+
+function loadState(date) {
+  const d = date || getDateIST();
+  const raw = localStorage.getItem("diet_v5_" + d);
+  if (raw) return JSON.parse(raw);
+  return { date: d, consumed: {}, steps: 0 };
+}
+
+function saveState() {
+  localStorage.setItem("diet_v5_" + state.date, JSON.stringify(state));
+}
+
+function getAllDates() {
+  const dates = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith("diet_v5_")) dates.push(k.replace("diet_v5_", ""));
+  }
+  return dates.sort().reverse();
+}
+
+function calcOverallPct(consumed) {
+  let total = 0, achieved = 0;
+  TARGETS.forEach(t => {
+    total += t.total;
+    achieved += Math.min(consumed[t.key] || 0, t.total);
+  });
+  return total > 0 ? Math.round((achieved / total) * 100) : 0;
+}
+
+let state = loadState();
+let selectedKey = null;
+let openInfoKey = null;
+
+function renderDate() {
+  const d = new Date(getDateIST() + "T00:00:00");
+  document.getElementById("date-badge").textContent = d.toLocaleDateString("en-IN", { weekday:"long", day:"numeric", month:"long", year:"numeric" });
+}
+
+function renderOverall() {
+  const pct = calcOverallPct(state.consumed);
+  document.getElementById("overall-pct").innerHTML = pct + '%<small> today</small>';
+  const bar = document.getElementById("overall-bar");
+  bar.style.width = pct + "%";
+  bar.style.background = pct >= 80 ? "#1D9E75" : pct >= 50 ? "#EF9F27" : "#E24B4A";
+}
+
+function renderProgress() {
+  const el = document.getElementById("progress-list");
+  el.innerHTML = "";
+  const stepsPct = Math.min((state.steps / STEPS_TARGET) * 100, 100);
+  const stepsOver = state.steps > STEPS_TARGET;
+  const stepsRemaining = Math.max(STEPS_TARGET - state.steps, 0);
+  el.innerHTML += `<div class="progress-card${selectedKey === '__steps__' ? ' selected' : ''}">
+    <div class="progress-row">
+      <span class="progress-name" onclick="selectItem('__steps__')">Steps</span>
+      <span class="progress-nums" onclick="selectItem('__steps__')"><span>${state.steps.toLocaleString()}</span> / ${STEPS_TARGET.toLocaleString()}</span>
+    </div>
+    <div class="bar-bg" onclick="selectItem('__steps__')">
+      <div class="bar-fill steps${stepsOver ? ' over' : ''}" style="width:${stepsPct}%"></div>
+    </div>
+    <div class="remaining" onclick="selectItem('__steps__')">${stepsOver ? 'Goal reached! +' + (state.steps - STEPS_TARGET).toLocaleString() + ' extra' : stepsRemaining.toLocaleString() + ' steps remaining'}</div>
+  </div>`;
+
+  TARGETS.forEach(t => {
+    const consumed = state.consumed[t.key] || 0;
+    const pct = Math.min((consumed / t.total) * 100, 100);
+    const over = consumed > t.total;
+    const remaining = Math.max(t.total - consumed, 0);
+    const isSelected = selectedKey === t.key;
+    const infoOpen = openInfoKey === t.key;
+    el.innerHTML += `<div class="progress-card${isSelected ? ' selected' : ''}">
+      <div class="progress-row">
+        <span class="progress-name" onclick="selectItem('${t.key}')">${t.label}</span>
+        <span class="progress-nums" onclick="selectItem('${t.key}')"><span>${Math.round(consumed)}${t.unit}</span> / ${t.total}${t.unit}</span>
+        <button class="info-btn" onclick="toggleInfo('${t.key}')">i</button>
+      </div>
+      <div class="info-box${infoOpen ? ' open' : ''}">${t.info}</div>
+      <div class="bar-bg" onclick="selectItem('${t.key}')">
+        <div class="bar-fill${over ? ' over' : ''}" style="width:${pct}%"></div>
+      </div>
+      <div class="remaining" onclick="selectItem('${t.key}')">${over ? 'Over by ' + Math.round(consumed - t.total) + t.unit : Math.round(remaining) + t.unit + ' remaining'}</div>
+    </div>`;
+  });
+}
+
+function renderHistory() {
+  const el = document.getElementById("history-list");
+  const dates = getAllDates().filter(d => d !== getDateIST());
+  if (!dates.length) { el.innerHTML = '<div class="empty-history">No past days yet</div>'; return; }
+  el.innerHTML = "";
+  dates.slice(0, 14).forEach(d => {
+    const s = loadState(d);
+    const pct = calcOverallPct(s.consumed);
+    const barColor = pct >= 80 ? "#1D9E75" : pct >= 50 ? "#EF9F27" : "#E24B4A";
+    const dateObj = new Date(d + "T00:00:00");
+    const label = dateObj.toLocaleDateString("en-IN", { weekday:"short", day:"numeric", month:"short" });
+    el.innerHTML += `<div class="history-card">
+      <div class="history-row">
+        <span class="history-date">${label}</span>
+        <span class="history-pct"><span>${pct}%</span> food</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" style="width:${pct}%; background:${barColor};"></div></div>
+      ${s.steps ? '<div class="history-steps">' + s.steps.toLocaleString() + ' steps</div>' : ''}
+    </div>`;
+  });
+}
+
+function toggleInfo(key) {
+  openInfoKey = openInfoKey === key ? null : key;
+  renderProgress();
+}
+
+function selectItem(key) {
+  selectedKey = key;
+  const panel = document.getElementById("entry-panel");
+  if (key === "__steps__") {
+    document.getElementById("entry-title").textContent = "Steps";
+    document.getElementById("entry-unit").textContent = "steps";
+  } else {
+    const t = TARGETS.find(x => x.key === key);
+    document.getElementById("entry-title").textContent = t.label;
+    document.getElementById("entry-unit").textContent = t.unit;
+  }
+  document.getElementById("entry-input").value = "";
+  document.getElementById("entry-input").focus();
+  panel.classList.add("open");
+  panel.scrollIntoView({ behavior:"smooth", block:"nearest" });
+  renderProgress();
+}
+
+function addEntry() {
+  const val = parseFloat(document.getElementById("entry-input").value);
+  if (!selectedKey || isNaN(val) || val <= 0) return;
+  if (selectedKey === "__steps__") state.steps = (state.steps || 0) + val;
+  else state.consumed[selectedKey] = (state.consumed[selectedKey] || 0) + val;
+  saveState(); renderOverall(); renderProgress();
+  document.getElementById("entry-input").value = "";
+}
+
+function setEntry() {
+  const val = parseFloat(document.getElementById("entry-input").value);
+  if (!selectedKey || isNaN(val) || val < 0) return;
+  if (selectedKey === "__steps__") state.steps = val;
+  else state.consumed[selectedKey] = val;
+  saveState(); renderOverall(); renderProgress();
+  document.getElementById("entry-input").value = "";
+}
+
+function clearEntry() {
+  if (!selectedKey) return;
+  const name = selectedKey === "__steps__" ? "Steps" : TARGETS.find(x => x.key === selectedKey).label;
+  if (confirm("Clear " + name + "?")) {
+    if (selectedKey === "__steps__") state.steps = 0;
+    else state.consumed[selectedKey] = 0;
+    saveState(); renderOverall(); renderProgress();
+  }
+}
+
+async function saveToSheet() {
+  const btn = document.getElementById("save-sheet-btn");
+  const statusEl = document.getElementById("sync-status");
+  btn.disabled = true;
+  btn.textContent = "Saving...";
+  statusEl.textContent = "";
+  statusEl.className = "sync-status";
+
+  const date = getDateIST();
+  const rows = [];
+
+  TARGETS.forEach(t => {
+    rows.push({
+      date: date,
+      item: t.label,
+      value: Math.round(state.consumed[t.key] || 0),
+      goal: t.total,
+      unit: t.unit
+    });
+  });
+
+  rows.push({
+    date: date,
+    item: "Steps",
+    value: state.steps || 0,
+    goal: STEPS_TARGET,
+    unit: "steps"
+  });
+
+  try {
+    await fetch(SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "daily_summary", rows: rows })
+    });
+    statusEl.textContent = "Saved to Google Sheets";
+    statusEl.className = "sync-status ok";
+    btn.textContent = "Saved to Google Sheets";
+  } catch(e) {
+    statusEl.textContent = "Failed to save. Check your connection.";
+    statusEl.className = "sync-status err";
+    btn.disabled = false;
+    btn.textContent = "Save today to Google Sheets";
+  }
+}
+
+function confirmReset() {
+  if (confirm("Reset all of today's progress? Past days are unaffected.")) {
+    state = { date: getDateIST(), consumed: {}, steps: 0 };
+    saveState(); selectedKey = null; openInfoKey = null;
+    document.getElementById("entry-panel").classList.remove("open");
+    document.getElementById("sync-status").textContent = "";
+    document.getElementById("save-sheet-btn").disabled = false;
+    document.getElementById("save-sheet-btn").textContent = "Save today to Google Sheets";
+    renderOverall(); renderProgress(); renderHistory();
+  }
+}
+
+renderDate(); renderOverall(); renderProgress(); renderHistory();
+</script>
+</body>
+</html>
